@@ -1,0 +1,20 @@
+// config.w32 for wmmppc extension
+
+ARG_ENABLE("wmmppc", "Enable wmmppc support", "no");
+
+if (PHP_WMMPPC != "no") {
+    EXTENSION("wmmppc", 
+        "wmmppc.c " +
+        "octets.cpp " +
+        "security.cpp " +
+        "wm_wrapper.cpp",
+        null,
+        "/DZEND_ENABLE_STATIC_TSRMLS_CACHE=1"
+    );
+
+    // 告诉构建系统这是 C++ 项目
+    AC_DEFINE("HAVE_WMMPPC", 1, "wmmppc support");
+
+    // 链接 C++ 运行时（MSVC 会自动处理，但明确指定更安全）
+    ADD_FLAG("CXXFLAGS", "/EHsc");  // 启用 C++ 异常
+}
