@@ -17,4 +17,6 @@ if (PHP_WMMPPC != "no") {
 
     // 链接 C++ 运行时（MSVC 会自动处理，但明确指定更安全）
     ADD_FLAG("CXXFLAGS", "/EHsc");  // 启用 C++ 异常
+	
+	ADD_FLAG("CXXFLAGS", "/std:c++17");
 }

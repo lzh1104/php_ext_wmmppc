@@ -7,6 +7,7 @@
 #include <string.h>
 #include <atomic>
 #include <memory>
+#include <string>
 
 namespace GNET
 {
@@ -192,7 +193,7 @@ namespace GNET
 				fprintf(stderr, "%02x ", *p++);
 			fprintf(stderr, "\n");
 		}
-		std::string toHexString();
+		std::string toHexString() const;
 	};
 
 };
