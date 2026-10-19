@@ -145,8 +145,13 @@ namespace GNET
 		}
 		bool operator == (const Octets& x) const { return size() == x.size() && !memcmp(base, x.base, size()); }
 		bool operator != (const Octets& x) const { return !operator == (x); }
-		bool operator < (const Octets& x) const { return size() == x.size() && memcmp(base, x.base, size()) < 0; }
-		bool operator > (const Octets& x) const { return size() == x.size() && memcmp(base, x.base, size()) > 0; }
+		bool operator < (const Octets& x) const
+		{
+			size_t n = size() < x.size() ? size() : x.size();
+			int r = memcmp(base, x.base, n);
+			return r < 0 || (r == 0 && size() < x.size());
+		}
+		bool operator > (const Octets& x) const { return x < *this; }
 		Octets& swap(Octets& x) { void* tmp = base; base = x.base; x.base = tmp; return *this; }
 		void* begin() { unique(); return base; }
 		void* end() { unique(); return (char*)base + rep()->len; }
