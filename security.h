@@ -98,8 +98,9 @@ class ARCFourSecurity : public Security
 	unsigned char perm[256];
 	Security *Clone() const { return new ARCFourSecurity(*this); }
 public:
-	ARCFourSecurity() { }
-	ARCFourSecurity(Type type) : Security(type) { }
+	// 显式初始化成员：不再依赖静态存储期的零初始化
+	ARCFourSecurity() : index1(0), index2(0) { memset(perm, 0, sizeof(perm)); }
+	ARCFourSecurity(Type type) : Security(type), index1(0), index2(0) { memset(perm, 0, sizeof(perm)); }
 	ARCFourSecurity(const ARCFourSecurity &rhs) : Security(rhs), index1(rhs.index1), index2(rhs.index2)
 	{
 		memcpy(perm, rhs.perm, sizeof(perm));
