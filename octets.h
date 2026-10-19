@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <malloc.h>
+#include <cstdlib>
 #include <string.h>
 #include <atomic>
 #include <memory>
