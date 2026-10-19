@@ -1,6 +1,7 @@
 
 #include "security.h"
 #include <mutex>
+#include <memory>
 
 namespace GNET
 {
@@ -27,9 +28,17 @@ namespace GNET
 
 };
 
-#define wmrc4 GNET::Security::Create(GNET::ARCFOURSECURITY)
-#define compresser GNET::Security::Create(GNET::COMPRESSARCFOURSECURITY)
-#define decompresser GNET::Security::Create(GNET::DECOMPRESSARCFOURSECURITY)
+namespace
+{
+	// GNET::Security 的析构函数是 protected，不能直接 delete，
+	// 必须通过虚函数 Destroy() 释放，因此使用自定义 deleter。
+	struct SecurityDeleter
+	{
+		void operator()(GNET::Security* p) const { if (p) p->Destroy(); }
+	};
+
+	using SecurityPtr = std::unique_ptr<GNET::Security, SecurityDeleter>;
+}
 
 // 声明一个全局 mutex（与单例生命周期一致）
 static std::mutex g_ARCFourSecurityMutex;
@@ -38,6 +47,10 @@ std::string wm_compress(std::string key, std::string data)
 {
     // 加锁：保证 SetParameter + Update 原子性
     std::lock_guard<std::mutex> lock(g_ARCFourSecurityMutex);
+
+    // 每次调用新建实例：确保 SetParameter 与 Update 作用于同一对象，
+    // 且离开作用域即调用 Destroy() 释放，避免对象泄漏。
+    SecurityPtr compresser(GNET::Security::Create(GNET::COMPRESSARCFOURSECURITY), SecurityDeleter{});
 
     GNET::Octets key_o(key.c_str(), key.size());
     GNET::Octets data_o(data.c_str(), data.size());
@@ -55,6 +68,10 @@ std::string wm_decompress(std::string key, std::string data)
     // 加锁：保证 SetParameter + Update 原子性
     std::lock_guard<std::mutex> lock(g_DeCompressMutex);
 
+    // 每次调用新建实例：确保 SetParameter 与 Update 作用于同一对象，
+    // 且离开作用域即调用 Destroy() 释放，避免对象泄漏。
+    SecurityPtr decompresser(GNET::Security::Create(GNET::DECOMPRESSARCFOURSECURITY), SecurityDeleter{});
+
     GNET::Octets key_o(key.c_str(), key.size());
     GNET::Octets data_o(data.c_str(), data.size());
     
@@ -70,6 +87,10 @@ std::string wm_rc4(std::string key, std::string data)
 {
     // 加锁：保证 SetParameter + Update 原子性
     std::lock_guard<std::mutex> lock(g_Rc4Mutex);
+
+    // 每次调用新建实例：确保 SetParameter 与 Update 作用于同一对象，
+    // 且离开作用域即调用 Destroy() 释放，避免对象泄漏。
+    SecurityPtr wmrc4(GNET::Security::Create(GNET::ARCFOURSECURITY), SecurityDeleter{});
 
     GNET::Octets key_o(key.c_str(), key.size());
     GNET::Octets data_o(data.c_str(), data.size());
