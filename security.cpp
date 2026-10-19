@@ -23,8 +23,8 @@ namespace GNET
 	static CompressARCFourSecurity  __CompressARCFourSecurity_stub(COMPRESSARCFOURSECURITY);
 	static DecompressARCFourSecurity  __DecompressARCFourSecurity_stub(DECOMPRESSARCFOURSECURITY);
 	static SHA1Hash         __SHA1Hash_stub(SHA1HASH);
-	int64_t CompressARCFourSecurity::srcsize = 0;
-	int64_t CompressARCFourSecurity::dstsize = 0;
+	std::atomic<int64_t> CompressARCFourSecurity::srcsize{0};
+	std::atomic<int64_t> CompressARCFourSecurity::dstsize{0};
 
 };
 

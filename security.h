@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include <algorithm>
+#include <atomic>
 #include <map>
 #include <string>
 
@@ -381,7 +382,7 @@ class CompressARCFourSecurity : public Security
 	ARCFourSecurity arc4;
 	class Compress compress;
 	Security *Clone() const { return new CompressARCFourSecurity(*this); }
-	static int64_t srcsize, dstsize;
+	static std::atomic<int64_t> srcsize, dstsize;
 public:
 	CompressARCFourSecurity(){ }
 	CompressARCFourSecurity(Type type) : Security(type){ }
