@@ -84,10 +84,13 @@ wm_rc4(string $key, string $data): string|false
 ```php
 <?php
 $out = wm_rc4('123456', '123456');
-var_dump($out);              // string(12) "313233343536"
+var_dump($out);                              // string(12) "31ca4d531105"
+
+$back = wm_rc4('123456', hex2bin($out));     // 对称：解密用同一个函数
+var_dump($back);                             // string(12) "313233343536"
 ```
 
-> 该示例反映的是**当前实现的输出**；参见 [修正计划.md](修正计划.md) 中 P0-1，RC4 目前未真正生效，修复后期望值会变化。
+> 解密得到的是**明文的十六进制字符串**（`"123456"` 的 hex 即 `313233343536`），如需原始字节再用 `hex2bin()` 还原。
 
 ### wm_compress()
 
@@ -109,7 +112,7 @@ wm_compress(string $key, string $data): string|false
 ```php
 <?php
 $out = wm_compress('123456', '123456');
-var_dump($out);              // string(16) "313233343536f000"
+var_dump($out);              // string(16) "31ca4d531105e59c"
 ```
 
 ### wm_decompress()
@@ -149,12 +152,14 @@ php run-tests.php -d extension=modules/wmmppc.so tests
 | 文件 | 覆盖内容 |
 | --- | --- |
 | `001.phpt` | 扩展是否成功加载 |
-| `003.phpt` | `wm_rc4()` 基本行为 |
-| `004.phpt` | `wm_compress()` 基本行为 |
-| `005.phpt` | `wm_decompress()` 基本行为 |
-| `006.phpt` | `wm_compress()` 参数名与类型（反射） |
+| `002.phpt` | `wm_compress()` / `wm_decompress()` 整链往返 |
+| `003.phpt` | `wm_rc4()` 基本行为（已知答案测试） |
+| `004.phpt` | `wm_compress()` 基本行为（已知答案测试） |
+| `005.phpt` | `wm_compress()` 参数名与类型（反射） |
+| `006.phpt` | `wm_decompress()` 基本行为 |
+| `007.phpt` | `wm_rc4()` 编解码往返 |
 
-> 注意：`003` / `004` / `005` 的期望值按**当前实现**（RC4 恒等）编写，详见 [修正计划.md](修正计划.md)。
+> 期望值已对照标准 RC4 参考实现复算；空 key / 空 data 等边界用例待补，详见 [修正计划.md](修正计划.md) 的 P2-7。
 
 ## 目录结构
 
@@ -173,4 +178,7 @@ php run-tests.php -d extension=modules/wmmppc.so tests
 
 ## 已知限制
 
-当前实现存在若干缺陷（RC4 未真正生效、每次调用内存泄漏等），详见 **[修正计划.md](修正计划.md)**。
+- **不要传入空 `$key`**：会触发 `ARCFourSecurity::SetParameter` 中的整数除零，导致进程崩溃（详见 [修正计划.md](修正计划.md) 的 P0-3，尚未修复）。
+- `wm_compress()` / `wm_decompress()` 对空 `$data` 的返回值取决于平台的 `malloc(0)` 行为（空串或 `false`），见 P2-7。
+
+其余历史缺陷（RC4 未真正生效、每次调用内存泄漏等）均已修复，完整问题清单与修复记录见 **[修正计划.md](修正计划.md)**。
