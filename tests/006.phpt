@@ -4,7 +4,7 @@ wm_decompress() Basic test
 wmmppc
 --FILE--
 <?php
-var_dump(wm_decompress('123456', hex2bin('313233343536f000')));
+var_dump(hex2bin(wm_decompress('my-secret-key', hex2bin('2b30423125a06df90a32675022'))));
 ?>
 --EXPECT--
-string(12) "313233343536"
+string(11) "Hello World"
