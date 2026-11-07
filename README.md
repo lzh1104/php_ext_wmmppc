@@ -1,6 +1,6 @@
 # wmmppc
 
-`wmmppc` 是一个 PHP 扩展（当前版本 `0.1.0`），用 C + C++ 混合编写，向 PHP 暴露 3 个全局函数，提供 RC4 对称加密与 MPPC 流压缩/解压能力。底层算法来自 GNET 网络库（`Security` / `Octets` / `streamcompress`）。
+`wmmppc` 是一个 PHP 扩展（当前版本 `0.1.0`），用 C + C++ 混合编写，向 PHP 暴露 3 个全局函数、2 个类，提供 RC4 对称加密与 MPPC 流压缩/解压能力。底层算法来自 GNET 网络库（`Security` / `Octets` / `streamcompress`）。
 
 ## 功能概述
 
@@ -139,6 +139,64 @@ $plain  = wm_decompress('123456', hex2bin($packed));
 var_dump($plain);            // string(12) "313233343536"
 ```
 
+### Octets
+
+引用计数字节缓冲区（`GNET::Octets`），用于在 PHP 侧直接持有二进制数据。
+
+| 方法 | 说明 |
+| --- | --- |
+| `__construct(string $data = "")` | 用给定字节初始化（按原始字节解释，不做 hex 解码）。 |
+| `size(): int` | 当前长度。 |
+| `capacity(): int` | 已分配的容量。 |
+| `isEmpty(): bool` | 是否为空。 |
+| `reserve(int $size): void` | 预分配容量，不改变长度。 |
+| `resize(int $size): void` | 调整长度；扩容新增的字节会被清零。 |
+| `clear(): void` | 清空内容。 |
+| `replace(string $data): void` | 用新内容整体替换。 |
+| `append(string $data): void` | 追加字节。 |
+| `insert(int $position, string $data): void` | 在指定位置插入字节。 |
+| `erase(int $position, int $length): void` | 删除一段字节。 |
+| `toString(): string` | 返回原始二进制字节。 |
+| `toHexString(): string` | 返回小写十六进制字符串。 |
+| `equals(Octets $other): bool` | 逐字节比较（长度相同且内容一致）。 |
+
+`clone` 会复制内容，之后两个对象互不影响。
+
+```php
+<?php
+$o = new Octets("hello");
+$o->append(" world");
+var_dump($o->toString());      // string(11) "hello world"
+var_dump($o->toHexString());   // string(22) "68656c6c6f20776f726c64"
+```
+
+### OctetStream
+
+继承 `Octets`，在缓冲区之上维护一个读写游标，对应 GNET 的 `OctetStream`。`push_*` 追加写入、`get_*` 顺序读取；多字节整数与浮点按**大端（网络字节序）**写入，`push_string()` / `get_string()` 会带一个 `int32` 长度前缀。
+
+| 方法 | 说明 |
+| --- | --- |
+| `__construct(string $data = "")` | 用给定字节初始化，游标归零。 |
+| `tell(): int` / `seek(int $position)` / `rewind()` / `eof(): bool` | 游标位置、定位、复位、是否读到末尾。 |
+| `clear(): void` | 清空数据并把游标归零（覆盖父类行为）。 |
+| `push_byte()` / `push_int16()` / `push_int32()` / `push_int64()` / `push_float()` / `push_double()` / `push_string()` / `push_octets()` | 追加写入，返回 `$this` 以便链式调用。 |
+| `insert_byte()` / `insert_int16()` / `insert_int32()` / `insert_int64()` / `insert_float()` / `insert_double()` / `insert_string()` / `insert_octets()` | 在指定位置插入，参数为 `(int $position, 值)`，返回 `$this`。 |
+| `get_byte()` / `get_int16()` / `get_int32()` / `get_int64()` / `get_float()` / `get_double()` / `get_string()` / `get_octets()` | 按游标读取并前移；数据不足时抛出 `ValueError`。 |
+
+```php
+<?php
+$s = new OctetStream();
+$s->push_byte(0x41)->push_int32(0x04050607)->push_string("abc");
+
+$s->rewind();
+var_dump($s->get_byte());     // int(65)
+var_dump($s->get_int32());    // int(67438087)
+var_dump($s->get_string());   // string(3) "abc"
+var_dump($s->eof());          // bool(true)
+```
+
+> 三个 `wm_*` 函数仍只接受 `string` 参数；如需把类对象交给它们，请先调用 `toString()`。
+
 ## 测试
 
 扩展自带 `.phpt` 测试位于 `tests/`：
@@ -158,6 +216,7 @@ php run-tests.php -d extension=modules/wmmppc.so tests
 | `005.phpt` | `wm_compress()` 参数名与类型（反射） |
 | `006.phpt` | `wm_decompress()` 基本行为 |
 | `007.phpt` | `wm_rc4()` 编解码往返 |
+| `008.phpt` | `Octets` / `OctetStream` 基本行为与越界异常 |
 
 > 期望值已对照标准 RC4 参考实现复算；空 key / 空 data 等边界用例待补，详见 [修正计划.md](修正计划.md) 的 P2-7。
 
@@ -166,8 +225,10 @@ php run-tests.php -d extension=modules/wmmppc.so tests
 | 文件 | 职责 |
 | --- | --- |
 | `wmmppc.c` | PHP 函数入口：参数解析、调用桥接层、返回字符串、释放内存 |
-| `wmmppc.stub.php` | 函数签名 stub（生成 arginfo 的源） |
-| `wmmppc_arginfo.h` | 由 stub 生成的 arginfo 头文件 |
+| `wmmppc.stub.php` | 函数与类签名 stub（生成 arginfo 的源） |
+| `wmmppc_arginfo.h` | arginfo 头文件（由 stub 生成，类部分手工维护） |
+| `wmmppc_classes.cpp` | `Octets` / `OctetStream` 的 PHP 类注册与方法实现 |
+| `octetstream.h` | GNET 风格的流式缓冲区 `OctetStream`（`push_*` / `get_*` / 游标） |
 | `wm_wrapper.cpp` | `extern "C"` 桥接层：捕获 C++ 异常，用 `malloc` 返回输出缓冲 |
 | `security.h` / `security.cpp` | `Security` 体系与工厂，以及 `wm_rc4` / `wm_compress` / `wm_decompress` 的实现 |
 | `octets.h` / `octets.cpp` | 引用计数字节缓冲 `Octets`，含 hex 编码 |

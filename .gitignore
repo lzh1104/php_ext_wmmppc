@@ -31,6 +31,7 @@ Makefile.objects
 missing
 mkinstalldirs
 modules
+x64
 php_test_results_*.txt
 phpt.*
 run-test-info.php

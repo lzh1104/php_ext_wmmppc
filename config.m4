@@ -107,6 +107,7 @@ AS_VAR_IF([PHP_WMMPPC], [no],, [
     octets.cpp \
     security.cpp \
     wm_wrapper.cpp \
+    wmmppc_classes.cpp \
   "
 
   WMMPPC_C_SOURCES="wmmppc.c"

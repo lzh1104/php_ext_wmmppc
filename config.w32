@@ -7,9 +7,10 @@ if (PHP_WMMPPC != "no") {
         "wmmppc.c " +
         "octets.cpp " +
         "security.cpp " +
-        "wm_wrapper.cpp",
+        "wm_wrapper.cpp " +
+        "wmmppc_classes.cpp",
         null,
-        "/DZEND_ENABLE_STATIC_TSRMLS_CACHE=1"
+        "/DZEND_ENABLE_STATIC_TSRMLS_CACHE=1 /EHsc /utf-8"
     );
 
     // 告诉构建系统这是 C++ 项目
