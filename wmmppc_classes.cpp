@@ -1,5 +1,6 @@
 /* wmmppc extension for PHP: Octets / OctetStream PHP classes */
 
+#include <cstddef>
 #include <new>
 #include <stdexcept>
 #include <string>
@@ -12,6 +13,16 @@ extern "C" {
 
 #include "octets.h"
 #include "octetstream.h"
+
+/* PHP 8.4 / 8.5 的 Zend 头文件中自带 XtOffsetOf，
+ * 8.6 起该宏被移除，这里补一个等价定义，保证同一份源码三个版本都能编译。 */
+#ifndef XtOffsetOf
+# define XtOffsetOf(s_type, field) offsetof(s_type, field)
+#endif
+
+/* zend_object_handlers::offset 在 PHP 8.5 及以前是 int，8.6 起改为 size_t，
+ * 统一按字段自身类型转换，避免 MSVC 的截断 / 有符号告警。 */
+typedef decltype(zend_object_handlers::offset) wmmppc_handlers_offset_t;
 
 static zend_class_entry *octets_ce = NULL;
 static zend_class_entry *octetstream_ce = NULL;
@@ -806,12 +817,12 @@ static void wmmppc_register_classes(void)
 	octetstream_ce = register_class_OctetStream(octets_ce);
 
 	memcpy(&octets_handlers, &std_object_handlers, sizeof(zend_object_handlers));
-	octets_handlers.offset = XtOffsetOf(octets_object, std);
+	octets_handlers.offset = static_cast<wmmppc_handlers_offset_t>(XtOffsetOf(octets_object, std));
 	octets_handlers.free_obj = octets_free_obj;
 	octets_handlers.clone_obj = octets_clone_obj;
 
 	memcpy(&octetstream_handlers, &std_object_handlers, sizeof(zend_object_handlers));
-	octetstream_handlers.offset = XtOffsetOf(octetstream_object, std);
+	octetstream_handlers.offset = static_cast<wmmppc_handlers_offset_t>(XtOffsetOf(octetstream_object, std));
 	octetstream_handlers.free_obj = octetstream_free_obj;
 	octetstream_handlers.clone_obj = octetstream_clone_obj;
 
