@@ -8,7 +8,7 @@ extern zend_module_entry wmmppc_module_entry;
 
 PHP_MINIT_FUNCTION(wmmppc);
 
-# define PHP_WMMPPC_VERSION "0.1.0"
+# define PHP_WMMPPC_VERSION "0.1.2"
 
 # if defined(ZTS) && defined(COMPILE_DL_WMMPPC)
 ZEND_TSRMLS_CACHE_EXTERN()
