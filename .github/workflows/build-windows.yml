@@ -1,0 +1,54 @@
+name: Build and release extension (PHP 8.6, Windows NTS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    tags: ['*']
+  pull_request:
+  # 创建 Release 时触发构建，并把产物上传到该 Release
+  release:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: PHP 8.6 ${{ matrix.arch }} NTS
+    # PHP 8.6 需要 VS 2026 (vs18)，对应 GitHub 托管运行器 windows-2025-vs2026
+    runs-on: windows-2025-vs2026
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64]
+        ts: [nts]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Build the extension
+        uses: php/php-windows-builder/extension@v1
+        with:
+          php-version: '8.6'
+          arch: ${{ matrix.arch }}
+          ts: ${{ matrix.ts }}
+          # config.w32 中 wmmppc 默认关闭，需显式启用；C 与 C++ 源码会一并编译
+          args: --enable-wmmppc
+          # 构建完成后自动运行 tests/*.phpt
+          run-tests: 'true'
+
+  release:
+    name: Upload to release
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'release'
+    # 上传资产需要写权限，仅对本 job 生效
+    permissions:
+      contents: write
+    steps:
+      - name: Upload artifacts to the release
+        uses: php/php-windows-builder/release@v1
+        with:
+          release: ${{ github.event.release.tag_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
