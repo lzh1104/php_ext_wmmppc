@@ -1,4 +1,4 @@
-name: Build and release extension (PHP 8.6, Windows NTS)
+name: Build and release extension (PHP 8.6, Windows NTS/TS)
 
 on:
   workflow_dispatch:
@@ -17,14 +17,14 @@ permissions:
 
 jobs:
   build:
-    name: PHP 8.6 ${{ matrix.arch }} NTS
+    name: PHP 8.6 ${{ matrix.arch }} ${{ matrix.ts }}
     # PHP 8.6 需要 VS 2026 (vs18)，对应 GitHub 托管运行器 windows-2025-vs2026
     runs-on: windows-2025-vs2026
     strategy:
       fail-fast: false
       matrix:
         arch: [x64]
-        ts: [nts]
+        ts: [nts, ts]
     steps:
       - name: Checkout
         uses: actions/checkout@v6

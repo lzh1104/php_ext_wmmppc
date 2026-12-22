@@ -1,6 +1,6 @@
 # wmmppc
 
-`wmmppc` 是一个 PHP 扩展（当前版本 `0.1.0`），用 C + C++ 混合编写，向 PHP 暴露 3 个全局函数、2 个类，提供 RC4 对称加密与 MPPC 流压缩/解压能力。底层算法来自 GNET 网络库（`Security` / `Octets` / `streamcompress`）。
+`wmmppc` 是一个 PHP 扩展（当前版本 `0.1.3`），用 C + C++ 混合编写，向 PHP 暴露 3 个全局函数、2 个类，提供 RC4 对称加密与 MPPC 流压缩/解压能力。底层算法来自 GNET 网络库（`Security` / `Octets` / `streamcompress`）。
 
 ## 功能概述
 
